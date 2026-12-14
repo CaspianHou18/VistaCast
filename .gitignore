@@ -1,0 +1,6 @@
+__pycache__/
+.DS_Store
+logs/
+data/*
+!data/*.py
+!data/static/

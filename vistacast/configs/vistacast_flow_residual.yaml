@@ -1,0 +1,96 @@
+module: flow_residual
+seed: 42
+resolution: 1.5deg
+
+model_args:
+    model_name: "vistacast_flow_colored_1.5deg"
+    model_grid_type: "equiangular"
+    sht_grid_type: "legendre-gauss"
+    scale_factor: 2
+    kernel_shape: [3, 3]
+    filter_basis_type: "morlet"
+    filter_basis_norm_mode: "mean"
+    upsample_sht: false
+    atmo_embed_dim: 25
+    surf_embed_dim: 45
+    num_layers: 6
+    sfno_block_frequency: 3
+    block_pattern: "GLLGLL"
+    local_radius_factor: 2.0
+    grouped_encoder: false
+    num_groups: 1
+    use_mlp: true
+    mlp_ratio: 2.0
+    activation_function: "gelu"
+    normalization_layer: "instance_norm"
+    layer_scale: true
+    pos_drop_rate: 0.0
+    path_drop_rate: 0.0
+    mlp_drop_rate: 0.0
+    bias: false
+    max_modes: null
+    hard_thresholding_fraction: 1.0
+    checkpointing_level: 0
+    encoder_mlp: true
+    pos_embed: "sphere"
+    cond_dim: 128
+    lead_condition: true                  # add the transition's lead to the flow condition; zero-initialized, frozen in the one-depth pretraining stage only
+    lead_lr_scale: 10.0                   # learning-rate multiple of the lead embedding in the rollout stages; the mixed-depth stage uses PRETRAIN_LEAD_LR_SCALE
+
+    imf_p_mean: -0.4
+    imf_p_std: 1.0
+    fm_boundary_probability: 0.5
+    imf_adaptive_weighting: true
+    imf_weight_power: 0.5
+    spatial_noise: "colored"
+    ar1_noise: true
+    # a member keeps the share 1 / (1 + (l / l0)^2) of degree l fixed over the rollout; this is l0
+    ar1_cutoff_degree: 5.0
+    # the rest is redrawn daily with lag-one correlation 1 / (1 + l / l1); this is l1
+    ar1_rho_degree: 8.0
+    # channels whose noise is redrawn every day instead of following the AR(1) chain
+    ar1_independent_channels: ['sea_surface_temperature',
+                               'volumetric_soil_water_layer_2',
+                               'volumetric_soil_water_layer_3']
+    perturbation_gain: 1.0
+    perturbation_gain_surface: 1.0
+    perturbation_gain_degree: 10
+    perturbation_gain_ramp: 0
+    loss_lat_adjusted: true
+    det_model_name: "vistacast_main_1.5deg"
+    det_version: 16                       # 15-stage curriculum plus two 1800-step 42-day stages
+    det_lr_scale: 0.0                     # above zero a rollout stage also trains the deterministic model, at this multiple of the learning rate; set per stage by scripts/run_flow_residual_train.sh
+    rollout_members: 3
+    afcrps_alpha: 0.95
+
+    epochs: 1000
+    max_steps: 10000
+    learning_rate: 3.0e-4
+    warmup_fraction: 0.1
+    min_lr_ratio: 0.1
+    betas: [0.9, 0.98]
+    weight_decay: 0.01
+    num_workers: 7
+    prefetch_factor: 2
+    accumulate_grad_batches: 1
+    gradient_clip_val: 0.0                # gradient-norm clipping, 0 disables; set in scripts/run_flow_residual_train.sh for the stages that train the deterministic model
+    val_check_interval: 500
+
+data_args:
+    training_mode: "pretrain"
+    depths: [1]
+    batch_size: 24
+    dump_dir: null
+    stats_file: null
+    train_years: [1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019]
+    val_years: [2020, 2021]
+    atmo_vars: ['z', 'q', 't', 'u', 'v']
+    surface_vars: ['10m_u_component_of_wind',
+                   '10m_v_component_of_wind',
+                   '2m_temperature',
+                   'mean_sea_level_pressure',
+                   'total_column_water_vapour',
+                   'mean_top_net_long_wave_radiation_flux',
+                   'sea_surface_temperature',
+                   'volumetric_soil_water_layer_2',
+                   'volumetric_soil_water_layer_3']

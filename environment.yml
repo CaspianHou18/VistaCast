@@ -1,0 +1,57 @@
+# VistaCast environment (Linux x86_64, NVIDIA GPU, CUDA 12.8).
+# Versions match the environment the paper's models were trained and evaluated in.
+#
+#   conda env create -f environment.yml
+#   conda activate vistacast
+#
+# Then install torch-harmonics and makani from source at the pinned commits. torch-harmonics
+# compiles its CUDA kernels (DISCO convolution) against the installed torch, so it needs
+# nvcc from a CUDA 12.8 toolkit and must be built without build isolation:
+#
+#   FORCE_CUDA_EXTENSION=1 pip install --no-build-isolation \
+#       "torch-harmonics @ git+https://github.com/NVIDIA/torch-harmonics.git@9494ac098c8c65d3fcaf638146c4248fc7a08f29"
+#   pip install --no-deps \
+#       "makani @ git+https://github.com/NVIDIA/makani.git@17a1e704ddb3cd4d8fb6644d901268b5ea89cfc5"
+#
+# makani's own dependencies are listed below, hence --no-deps.
+name: vistacast
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  # Data and numerics
+  - numpy=1.26.4
+  - scipy=1.15.2
+  - pandas=2.0.3
+  - xarray=2024.3.0
+  - zarr=2.18.3
+  - dask=2024.8.1
+  - distributed=2024.8.1
+  - h5py=3.14.0
+  - netcdf4=1.7.2
+  - cftime=1.6.5
+  - xskillscore=0.0.29
+  # Configuration and logging
+  - pyyaml=6.0.2
+  - go-yq            # used by the training launch scripts to edit YAML configs
+  - tqdm=4.67.1
+  - tensorboard=2.20.0
+  # Plotting
+  - matplotlib=3.10.5
+  - seaborn=0.13.2
+  - pillow=11.0.0
+  - cartopy=0.25.0
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.7.1+cu128
+      - lightning==2.5.2
+      - torchist==1.0.1
+      # Dependencies of makani
+      - nvidia-physicsnemo==1.1.1
+      - wandb==0.21.1
+      - numba==0.61.2
+      - pynvml==12.0.0
+      - jsbeautifier==1.15.4
+      - more-itertools==10.7.0
+      - importlib-metadata==8.7.0

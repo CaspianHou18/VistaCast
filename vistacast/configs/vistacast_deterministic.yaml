@@ -1,0 +1,93 @@
+seed: 3407
+
+model_args:
+    model_name: "vistacast_main"
+    model_grid_type: "equiangular"
+    sht_grid_type: "legendre-gauss"
+    scale_factor: 2
+
+    kernel_shape: [3, 3]
+    filter_basis_type: "morlet"
+    filter_basis_norm_mode: "mean"
+    upsample_sht: false                   # Decoder upsampling mode; paper C.4 uses bilinear interpolation.
+
+    aux_channel_names: []
+
+    n_history: 0
+    atmo_embed_dim: 30                    # Embedding dimension per atmospheric level.
+    surf_embed_dim: 36                    # Embedding dimension for surface variables.
+    aux_embed_dim: 0                      # Embedding dimension for auxiliary variables.
+    forecast_condition: true             # Inject DOY sin/cos and normalized lead into every processor block.
+    year_condition: false                 # Also inject (decimal year - 2000) / 20 of the valid date.
+    static_fields: []                     # Surface-encoder inputs beside the land-sea mask; the paper model uses the mask alone.
+    # static_fields: ["orography", "toa_sw"] # Optional extras (orography, soil_type, toa_sw).
+    orography_normalization: "minmax"     # Only read when orography is in static_fields; "standard" keeps area-weighted standardization.
+
+    num_layers: 9                         # Total number of processor layers.
+    sfno_block_frequency: 3               # Frequency of global spectral blocks when block_pattern is null.
+    block_pattern: "GLLGLLGLL"            # G global spectral, L local DISCO block.
+    local_radius_factor: 2.0              # Local DISCO cutoff radius as a multiple of the encoder radius.
+    grouped_encoder: true                 # Grouped (gcd) convolutions in the encoder and decoder.
+    num_groups: 1                         # Number of convolution groups in the processor.
+    use_mlp: true
+    mlp_ratio: 2.0
+    activation_function: "gelu"           
+
+    normalization_layer: "instance_norm"           
+    # normalization_layer: "none"
+    layer_scale: true
+    pos_drop_rate: 0.0
+    path_drop_rate: 0.0
+    mlp_drop_rate: 0.0
+    big_skip: true                       # Use a global residual connection.
+    clamp_water: false                     # Smoothly clamp water variables nonnegative; disabled after normalization.
+    bias: false
+
+    max_modes: null
+    hard_thresholding_fraction: 1.0
+    checkpointing_level: 0
+    encoder_mlp: true                     # Use MLP blocks in the encoder and decoder.
+
+    freeze_encoder: false                 # Freeze encoder and decoder weights.
+    freeze_processor: false               # Freeze processor weights.
+    freeze_backbone: false                # Set true for stage-2 cold starts.
+
+    loss_func: MSE
+    loss_lat_adjusted: true          # Use latitude-adjusted loss.
+    pos_embed: "sphere"
+
+    epochs: 100
+    learning_rate: 0.002
+    t_max: 100
+    gradient_clip_val: 0.0                # Gradient-norm clipping, 0 disables.
+    num_workers: 5
+    val_num_workers: 3
+    prefetch_factor: 2
+    accumulate_grad_batches: 1
+
+data_args:
+    batch_size: 4
+    train_years: [1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019]
+    val_years: [2020, 2021]
+    n_step: 1
+    lead_time: 1
+    atmo_vars: ['z', 'q', 't', 'u', 'v']
+    surface_vars: ['10m_u_component_of_wind',
+                   '10m_v_component_of_wind',
+                   # '2m_dewpoint_temperature',
+                   '2m_temperature',
+                   'mean_sea_level_pressure',
+                   'total_column_water_vapour',
+                   # 'total_precipitation_24hr',
+
+                   'mean_top_net_long_wave_radiation_flux',
+                   # 'mean_surface_latent_heat_flux',
+                   # 'mean_surface_net_short_wave_radiation_flux',
+                   # 'mean_surface_net_long_wave_radiation_flux',
+
+                   'sea_surface_temperature',
+                   # 'sea_ice_cover',
+                   # 'volumetric_soil_water_layer_1',
+                   'volumetric_soil_water_layer_2',
+                   'volumetric_soil_water_layer_3',
+                   ]
